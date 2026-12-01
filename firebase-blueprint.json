@@ -1,0 +1,187 @@
+{
+  "entities": {
+    "Group": {
+      "title": "Tool Group",
+      "description": "A tool category managed from the backend.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Display name (e.g., Chat GPT, Gemini)"
+        },
+        "logoUrl": {
+          "type": "string",
+          "maxLength": 100000,
+          "description": "Logo image URL or compressed data URL"
+        },
+        "slug": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Optional URL slug"
+        },
+        "tagline": {
+          "type": "string",
+          "maxLength": 240,
+          "description": "Optional short subtitle"
+        },
+        "iconKey": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Optional fallback icon key"
+        },
+        "accentColor": {
+          "type": "string",
+          "maxLength": 20,
+          "description": "Optional hex color"
+        },
+        "sortOrder": {
+          "type": "number",
+          "description": "Optional display sort order"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Optional creation timestamp"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Optional update timestamp"
+        }
+      },
+      "required": ["name"]
+    },
+    "Product": {
+      "title": "Tool Product",
+      "description": "An individual product listing inside a group, priced strictly in PKR.",
+      "type": "object",
+      "properties": {
+        "groupId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$",
+          "description": "Parent group document ID"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Product title"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000,
+          "description": "Product description"
+        },
+        "pricePkr": {
+          "type": "number",
+          "description": "Product price in PKR"
+        },
+        "planLabel": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Optional plan label"
+        },
+        "highlights": {
+          "type": "array",
+          "description": "Optional bullet highlights"
+        },
+        "deliveryNote": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Optional delivery note"
+        },
+        "sortOrder": {
+          "type": "number",
+          "description": "Optional display sort order"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Optional creation timestamp"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Optional update timestamp"
+        }
+      },
+      "required": ["groupId", "title", "description", "pricePkr"]
+    },
+    "StoreSettings": {
+      "title": "Store Settings",
+      "description": "Storefront configuration including WhatsApp number.",
+      "type": "object",
+      "properties": {
+        "storeName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Store name"
+        },
+        "whatsappNumber": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 20,
+          "pattern": "^[0-9]+$",
+          "description": "WhatsApp number in digits"
+        },
+        "whatsappGreeting": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Optional WhatsApp greeting"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Update timestamp"
+        }
+      },
+      "required": ["whatsappNumber"]
+    },
+    "AdminUser": {
+      "title": "Admin User",
+      "description": "Authorized administrator record.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "addedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "addedBy", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/groups/{groupId}": {
+      "schema": { "$ref": "#/entities/Group" },
+      "description": "Publicly readable tool groups."
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Publicly readable tool products belonging to a group."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/StoreSettings" },
+      "description": "Storefront settings document (settings/store)."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Admin access control list."
+    }
+  }
+}

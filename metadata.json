@@ -1,0 +1,6 @@
+{
+  "name": "Find Your Tool",
+  "description": "Curated paid AI and creative tool subscriptions priced in PKR with instant WhatsApp ordering.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
