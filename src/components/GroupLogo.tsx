@@ -32,7 +32,7 @@ interface GroupLogoProps {
   iconKey: string;
   logoUrl?: string;
   accentColor?: string;
-  size?: 'sm' | 'md' | 'lg';
+  size?: 'xs' | 'sm' | 'md' | 'lg';
 }
 
 export const GroupLogo: React.FC<GroupLogoProps> = ({
@@ -45,14 +45,22 @@ export const GroupLogo: React.FC<GroupLogoProps> = ({
   const [imgError, setImgError] = useState(false);
 
   const dimensions =
-    size === 'sm'
-      ? 'w-9 h-9 rounded-lg'
-      : size === 'lg'
-        ? 'w-14 h-14 rounded-xl'
-        : 'w-11 h-11 rounded-xl';
+    size === 'xs'
+      ? 'w-5 h-5 rounded-md'
+      : size === 'sm'
+        ? 'w-9 h-9 rounded-lg'
+        : size === 'lg'
+          ? 'w-14 h-14 rounded-xl'
+          : 'w-11 h-11 rounded-xl';
 
   const iconSize =
-    size === 'sm' ? 'w-4 h-4' : size === 'lg' ? 'w-7 h-7' : 'w-5 h-5';
+    size === 'xs'
+      ? 'w-3 h-3'
+      : size === 'sm'
+        ? 'w-4 h-4'
+        : size === 'lg'
+          ? 'w-7 h-7'
+          : 'w-5 h-5';
 
   if (logoUrl && logoUrl.trim() !== '' && !imgError) {
     return (

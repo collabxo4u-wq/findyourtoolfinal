@@ -9,7 +9,6 @@ import { CheckCircle2, Search } from 'lucide-react';
 import {
   AppView,
   StoreSettings,
-  ToolCategory,
   ToolGroup,
   ToolProduct,
 } from './types/store';
@@ -18,6 +17,8 @@ import { BACKEND_WHATSAPP_NUMBER } from './lib/whatsapp';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { Header } from './components/Header';
 import { GroupCard } from './components/GroupCard';
+import { GroupLogo } from './components/GroupLogo';
+import { ProductCard } from './components/ProductCard';
 import { GroupDetailView } from './components/GroupDetailView';
 import { ProductDetailView } from './components/ProductDetailView';
 
@@ -32,13 +33,13 @@ const DEFAULT_SETTINGS: StoreSettings = {
 
 function StoreApp() {
   const [view, setView] = useState<AppView>({ type: 'home' });
-  const [categories, setCategories] = useState<ToolCategory[]>([]);
   const [groups, setGroups] = useState<ToolGroup[]>([]);
   const [products, setProducts] = useState<ToolProduct[]>([]);
   const [settings, setSettings] = useState<StoreSettings>(DEFAULT_SETTINGS);
   const [loadingCatalog, setLoadingCatalog] = useState(true);
 
-  const [selectedCategoryId, setSelectedCategoryId] = useState<string>('all');
+  const [selectedGroupFilterId, setSelectedGroupFilterId] =
+    useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
@@ -54,28 +55,8 @@ function StoreApp() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  // Real-time Firestore listeners (zero hardcoded products, groups, or categories)
+  // Real-time Firestore listeners
   useEffect(() => {
-    const unsubCategories = onSnapshot(
-      collection(db, 'categories'),
-      (snapshot) => {
-        const list: ToolCategory[] = snapshot.docs
-          .map((d) => {
-            const data = d.data();
-            return {
-              id: d.id,
-              name: String(data.name || ''),
-              slug: String(data.slug || d.id),
-              sortOrder: Number(data.sortOrder ?? 0),
-            };
-          })
-          .filter((c) => c.name.trim() !== '')
-          .sort((a, b) => a.sortOrder - b.sortOrder);
-        setCategories(list);
-      },
-      (error) => handleFirestoreError(error, OperationType.LIST, 'categories')
-    );
-
     const unsubGroups = onSnapshot(
       collection(db, 'groups'),
       (snapshot) => {
@@ -85,8 +66,6 @@ function StoreApp() {
             return {
               id: d.id,
               name: String(data.name || ''),
-              categoryId: data.categoryId ? String(data.categoryId) : '',
-              categoryName: data.categoryName ? String(data.categoryName) : '',
               slug: String(data.slug || d.id),
               tagline: String(data.tagline || ''),
               iconKey: String(data.iconKey || 'tool'),
@@ -154,14 +133,13 @@ function StoreApp() {
     );
 
     return () => {
-      unsubCategories();
       unsubGroups();
       unsubProducts();
       unsubSettings();
     };
   }, []);
 
-  // Sync browser tab title & custom favicon (preserve Google Search PNG favicons when no custom logoUrl is set)
+  // Sync browser tab title & custom favicon
   useEffect(() => {
     const baseName = settings.storeName || 'Find Your Tool';
     document.title =
@@ -169,7 +147,9 @@ function StoreApp() {
         ? 'Find Your Tool – Paid AI & Creative Tools in PKR'
         : baseName;
     if (settings.logoUrl && settings.logoUrl.trim() !== '') {
-      let link = document.querySelector<HTMLLinkElement>("link[rel='icon'][data-custom='true']");
+      let link = document.querySelector<HTMLLinkElement>(
+        "link[rel='icon'][data-custom='true']"
+      );
       if (!link) {
         link = document.createElement('link');
         link.rel = 'icon';
@@ -180,15 +160,15 @@ function StoreApp() {
     }
   }, [settings.logoUrl, settings.storeName]);
 
-  // Reset selected category if it was deleted in the backend
+  // Reset selected group tab if that group was deleted in the backend
   useEffect(() => {
     if (
-      selectedCategoryId !== 'all' &&
-      !categories.some((c) => c.id === selectedCategoryId)
+      selectedGroupFilterId !== 'all' &&
+      !groups.some((g) => g.id === selectedGroupFilterId)
     ) {
-      setSelectedCategoryId('all');
+      setSelectedGroupFilterId('all');
     }
-  }, [categories, selectedCategoryId]);
+  }, [groups, selectedGroupFilterId]);
 
   const groupMap = useMemo(() => {
     const map = new Map<string, ToolGroup>();
@@ -208,27 +188,9 @@ function StoreApp() {
     return map;
   }, [products]);
 
-  const activeCategoryObj = useMemo(
-    () => categories.find((c) => c.id === selectedCategoryId),
-    [categories, selectedCategoryId]
-  );
-
   const filteredTools = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-
     return groups.filter((g) => {
-      if (selectedCategoryId !== 'all') {
-        const matchesId = g.categoryId === selectedCategoryId;
-        const matchesName =
-          activeCategoryObj &&
-          g.categoryName &&
-          g.categoryName.trim().toLowerCase() ===
-            activeCategoryObj.name.trim().toLowerCase();
-        if (!matchesId && !matchesName) {
-          return false;
-        }
-      }
-
       if (!q) return true;
       if (
         g.name.toLowerCase().includes(q) ||
@@ -243,7 +205,25 @@ function StoreApp() {
           p.description.toLowerCase().includes(q)
       );
     });
-  }, [groups, selectedCategoryId, activeCategoryObj, searchQuery, productsByGroup]);
+  }, [groups, searchQuery, productsByGroup]);
+
+  const selectedFilterGroup =
+    selectedGroupFilterId !== 'all'
+      ? groupMap.get(selectedGroupFilterId)
+      : undefined;
+
+  const selectedFilterProducts = useMemo(() => {
+    if (!selectedFilterGroup) return [];
+    const q = searchQuery.trim().toLowerCase();
+    const list = productsByGroup.get(selectedFilterGroup.id) || [];
+    if (!q) return list;
+    return list.filter(
+      (p) =>
+        p.title.toLowerCase().includes(q) ||
+        p.description.toLowerCase().includes(q) ||
+        p.planLabel.toLowerCase().includes(q)
+    );
+  }, [selectedFilterGroup, productsByGroup, searchQuery]);
 
   const activeGroup =
     view.type === 'group' || view.type === 'product'
@@ -281,20 +261,20 @@ function StoreApp() {
               </div>
             </div>
 
-            {/* Editable Categories Strip Directly Above the Horizontal Line */}
+            {/* Groups Filter Strip Directly Above the Horizontal Line */}
             <div className="border-b border-white/8 pb-4">
               <div
                 role="tablist"
-                aria-label="Tool Categories"
-                className="flex flex-wrap items-center gap-2"
+                aria-label="Tools"
+                className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5"
               >
                 <button
                   type="button"
                   role="tab"
-                  aria-selected={selectedCategoryId === 'all'}
-                  onClick={() => setSelectedCategoryId('all')}
+                  aria-selected={selectedGroupFilterId === 'all'}
+                  onClick={() => setSelectedGroupFilterId('all')}
                   className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                    selectedCategoryId === 'all'
+                    selectedGroupFilterId === 'all'
                       ? 'bg-blue-600 text-white'
                       : 'bg-[#111114] border border-white/10 text-zinc-300 hover:text-white hover:border-white/20'
                   }`}
@@ -302,26 +282,33 @@ function StoreApp() {
                   All
                 </button>
 
-                {categories.map((cat) => (
+                {groups.map((grp) => (
                   <button
-                    key={cat.id}
+                    key={grp.id}
                     type="button"
                     role="tab"
-                    aria-selected={selectedCategoryId === cat.id}
-                    onClick={() => setSelectedCategoryId(cat.id)}
-                    className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                      selectedCategoryId === cat.id
-                        ? 'bg-blue-600 text-white'
+                    aria-selected={selectedGroupFilterId === grp.id}
+                    onClick={() => setSelectedGroupFilterId(grp.id)}
+                    className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                      selectedGroupFilterId === grp.id
+                        ? 'bg-blue-600 text-white border border-blue-500'
                         : 'bg-[#111114] border border-white/10 text-zinc-300 hover:text-white hover:border-white/20'
                     }`}
                   >
-                    {cat.name}
+                    <GroupLogo
+                      name={grp.name}
+                      iconKey={grp.iconKey}
+                      logoUrl={grp.logoUrl}
+                      accentColor={grp.accentColor}
+                      size="xs"
+                    />
+                    <span>{grp.name}</span>
                   </button>
                 ))}
               </div>
             </div>
 
-            {/* Tool Cards Below the Line */}
+            {/* Content Below the Line: All Groups OR Selected Group's Products */}
             {loadingCatalog ? (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 pt-2">
                 {[1, 2, 3].map((n) => (
@@ -331,6 +318,34 @@ function StoreApp() {
                   />
                 ))}
               </div>
+            ) : selectedFilterGroup ? (
+              selectedFilterProducts.length > 0 ? (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 pt-2">
+                  {selectedFilterProducts.map((product) => (
+                    <ProductCard
+                      key={product.id}
+                      product={product}
+                      group={selectedFilterGroup}
+                      settings={settings}
+                      onViewDetails={(gId, pId) =>
+                        navigate({ type: 'product', groupId: gId, productId: pId })
+                      }
+                      onNotify={notify}
+                    />
+                  ))}
+                </div>
+              ) : (
+                <div className="bg-[#111114] border border-white/8 rounded-xl p-12 text-center space-y-2 mt-2">
+                  <p className="text-base font-medium text-zinc-200">
+                    No matching products found in {selectedFilterGroup.name}
+                  </p>
+                  <p className="text-sm text-zinc-400">
+                    {searchQuery
+                      ? 'Try clearing your search query or select "All".'
+                      : 'Products added to this tool from your backend will appear here.'}
+                  </p>
+                </div>
+              )
             ) : filteredTools.length > 0 ? (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 pt-2">
                 {filteredTools.map((group) => (
@@ -347,13 +362,13 @@ function StoreApp() {
             ) : (
               <div className="bg-[#111114] border border-white/8 rounded-xl p-12 text-center space-y-2 mt-2">
                 <p className="text-base font-medium text-zinc-200">
-                  {searchQuery || selectedCategoryId !== 'all'
+                  {searchQuery
                     ? 'No matching tools found'
                     : 'No tools added yet'}
                 </p>
                 <p className="text-sm text-zinc-400">
-                  {searchQuery || selectedCategoryId !== 'all'
-                    ? 'Try selecting "All" or clearing your search query.'
+                  {searchQuery
+                    ? 'Try clearing your search query.'
                     : 'Tools published from your backend will appear here automatically.'}
                 </p>
               </div>
