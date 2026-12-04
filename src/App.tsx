@@ -163,7 +163,11 @@ function StoreApp() {
 
   // Sync browser tab title & favicon with store settings
   useEffect(() => {
-    document.title = settings.storeName || 'Find Your Tool';
+    const baseName = settings.storeName || 'Find Your Tool';
+    document.title =
+      baseName === 'Find Your Tool'
+        ? 'Find Your Tool – Paid AI & Creative Tools in PKR'
+        : baseName;
     const targetHref =
       settings.logoUrl && settings.logoUrl.trim() !== ''
         ? settings.logoUrl.trim()
