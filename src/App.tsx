@@ -161,24 +161,23 @@ function StoreApp() {
     };
   }, []);
 
-  // Sync browser tab title & favicon with store settings
+  // Sync browser tab title & custom favicon (preserve Google Search PNG favicons when no custom logoUrl is set)
   useEffect(() => {
     const baseName = settings.storeName || 'Find Your Tool';
     document.title =
       baseName === 'Find Your Tool'
         ? 'Find Your Tool – Paid AI & Creative Tools in PKR'
         : baseName;
-    const targetHref =
-      settings.logoUrl && settings.logoUrl.trim() !== ''
-        ? settings.logoUrl.trim()
-        : './favicon.svg';
-    let link = document.querySelector<HTMLLinkElement>("link[rel='icon']");
-    if (!link) {
-      link = document.createElement('link');
-      link.rel = 'icon';
-      document.head.appendChild(link);
+    if (settings.logoUrl && settings.logoUrl.trim() !== '') {
+      let link = document.querySelector<HTMLLinkElement>("link[rel='icon'][data-custom='true']");
+      if (!link) {
+        link = document.createElement('link');
+        link.rel = 'icon';
+        link.setAttribute('data-custom', 'true');
+        document.head.prepend(link);
+      }
+      link.href = settings.logoUrl.trim();
     }
-    link.href = targetHref;
   }, [settings.logoUrl, settings.storeName]);
 
   // Reset selected category if it was deleted in the backend
