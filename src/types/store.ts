@@ -1,6 +1,17 @@
+export interface ToolCategory {
+  id: string;
+  name: string;
+  slug: string;
+  sortOrder: number;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
 export interface ToolGroup {
   id: string;
   name: string;
+  categoryId?: string;
+  categoryName?: string;
   slug: string;
   tagline: string;
   iconKey: string;
@@ -27,6 +38,7 @@ export interface ToolProduct {
 
 export interface StoreSettings {
   storeName: string;
+  logoUrl?: string;
   whatsappNumber: string;
   heroHeadline: string;
   heroSubtitle: string;

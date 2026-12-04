@@ -9,19 +9,21 @@ import { CheckCircle2, Search } from 'lucide-react';
 import {
   AppView,
   StoreSettings,
+  ToolCategory,
   ToolGroup,
   ToolProduct,
 } from './types/store';
 import { db, handleFirestoreError, OperationType } from './lib/firebase';
 import { BACKEND_WHATSAPP_NUMBER } from './lib/whatsapp';
 import { ErrorBoundary } from './components/ErrorBoundary';
-import { Header } from './components/Header';
+import { BrandLogoMark, Header } from './components/Header';
 import { GroupCard } from './components/GroupCard';
 import { GroupDetailView } from './components/GroupDetailView';
 import { ProductDetailView } from './components/ProductDetailView';
 
 const DEFAULT_SETTINGS: StoreSettings = {
   storeName: 'Find Your Tool',
+  logoUrl: '',
   whatsappNumber: BACKEND_WHATSAPP_NUMBER,
   heroHeadline: 'Find Your Tool',
   heroSubtitle: '',
@@ -30,11 +32,13 @@ const DEFAULT_SETTINGS: StoreSettings = {
 
 function StoreApp() {
   const [view, setView] = useState<AppView>({ type: 'home' });
+  const [categories, setCategories] = useState<ToolCategory[]>([]);
   const [groups, setGroups] = useState<ToolGroup[]>([]);
   const [products, setProducts] = useState<ToolProduct[]>([]);
   const [settings, setSettings] = useState<StoreSettings>(DEFAULT_SETTINGS);
   const [loadingCatalog, setLoadingCatalog] = useState(true);
 
+  const [selectedCategoryId, setSelectedCategoryId] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
@@ -50,8 +54,28 @@ function StoreApp() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  // Real-time Firestore listeners (zero hardcoded products or groups)
+  // Real-time Firestore listeners (zero hardcoded products, groups, or categories)
   useEffect(() => {
+    const unsubCategories = onSnapshot(
+      collection(db, 'categories'),
+      (snapshot) => {
+        const list: ToolCategory[] = snapshot.docs
+          .map((d) => {
+            const data = d.data();
+            return {
+              id: d.id,
+              name: String(data.name || ''),
+              slug: String(data.slug || d.id),
+              sortOrder: Number(data.sortOrder ?? 0),
+            };
+          })
+          .filter((c) => c.name.trim() !== '')
+          .sort((a, b) => a.sortOrder - b.sortOrder);
+        setCategories(list);
+      },
+      (error) => handleFirestoreError(error, OperationType.LIST, 'categories')
+    );
+
     const unsubGroups = onSnapshot(
       collection(db, 'groups'),
       (snapshot) => {
@@ -61,6 +85,8 @@ function StoreApp() {
             return {
               id: d.id,
               name: String(data.name || ''),
+              categoryId: data.categoryId ? String(data.categoryId) : '',
+              categoryName: data.categoryName ? String(data.categoryName) : '',
               slug: String(data.slug || d.id),
               tagline: String(data.tagline || ''),
               iconKey: String(data.iconKey || 'tool'),
@@ -109,6 +135,7 @@ function StoreApp() {
           const data = snapshot.data();
           setSettings({
             storeName: String(data.storeName || DEFAULT_SETTINGS.storeName),
+            logoUrl: String(data.logoUrl || ''),
             whatsappNumber: String(
               data.whatsappNumber || BACKEND_WHATSAPP_NUMBER
             ),
@@ -127,11 +154,22 @@ function StoreApp() {
     );
 
     return () => {
+      unsubCategories();
       unsubGroups();
       unsubProducts();
       unsubSettings();
     };
   }, []);
+
+  // Reset selected category if it was deleted in the backend
+  useEffect(() => {
+    if (
+      selectedCategoryId !== 'all' &&
+      !categories.some((c) => c.id === selectedCategoryId)
+    ) {
+      setSelectedCategoryId('all');
+    }
+  }, [categories, selectedCategoryId]);
 
   const groupMap = useMemo(() => {
     const map = new Map<string, ToolGroup>();
@@ -151,10 +189,28 @@ function StoreApp() {
     return map;
   }, [products]);
 
-  const filteredCategories = useMemo(() => {
+  const activeCategoryObj = useMemo(
+    () => categories.find((c) => c.id === selectedCategoryId),
+    [categories, selectedCategoryId]
+  );
+
+  const filteredTools = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return groups;
+
     return groups.filter((g) => {
+      if (selectedCategoryId !== 'all') {
+        const matchesId = g.categoryId === selectedCategoryId;
+        const matchesName =
+          activeCategoryObj &&
+          g.categoryName &&
+          g.categoryName.trim().toLowerCase() ===
+            activeCategoryObj.name.trim().toLowerCase();
+        if (!matchesId && !matchesName) {
+          return false;
+        }
+      }
+
+      if (!q) return true;
       if (
         g.name.toLowerCase().includes(q) ||
         g.tagline.toLowerCase().includes(q)
@@ -168,7 +224,7 @@ function StoreApp() {
           p.description.toLowerCase().includes(q)
       );
     });
-  }, [groups, searchQuery, productsByGroup]);
+  }, [groups, selectedCategoryId, activeCategoryObj, searchQuery, productsByGroup]);
 
   const activeGroup =
     view.type === 'group' || view.type === 'product'
@@ -186,11 +242,18 @@ function StoreApp() {
 
       <main className="flex-1">
         {view.type === 'home' && (
-          <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-8 pb-16 space-y-8">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-white/8">
-              <h1 className="font-display text-2xl sm:text-3xl font-bold text-zinc-100 tracking-tight">
-                {settings.storeName || 'Find Your Tool'}
-              </h1>
+          <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-8 pb-16 space-y-6">
+            {/* Top Title + Search Row */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="inline-flex items-center gap-3">
+                <BrandLogoMark
+                  logoUrl={settings.logoUrl}
+                  storeName={settings.storeName}
+                />
+                <h1 className="font-display text-2xl sm:text-3xl font-bold text-zinc-100 tracking-tight">
+                  {settings.storeName || 'Find Your Tool'}
+                </h1>
+              </div>
 
               <div className="relative w-full sm:w-72 shrink-0">
                 <Search className="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -205,8 +268,49 @@ function StoreApp() {
               </div>
             </div>
 
+            {/* Editable Categories Strip Directly Above the Horizontal Line */}
+            <div className="border-b border-white/8 pb-4">
+              <div
+                role="tablist"
+                aria-label="Tool Categories"
+                className="flex flex-wrap items-center gap-2"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={selectedCategoryId === 'all'}
+                  onClick={() => setSelectedCategoryId('all')}
+                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    selectedCategoryId === 'all'
+                      ? 'bg-blue-600 text-white'
+                      : 'bg-[#111114] border border-white/10 text-zinc-300 hover:text-white hover:border-white/20'
+                  }`}
+                >
+                  All
+                </button>
+
+                {categories.map((cat) => (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={selectedCategoryId === cat.id}
+                    onClick={() => setSelectedCategoryId(cat.id)}
+                    className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                      selectedCategoryId === cat.id
+                        ? 'bg-blue-600 text-white'
+                        : 'bg-[#111114] border border-white/10 text-zinc-300 hover:text-white hover:border-white/20'
+                    }`}
+                  >
+                    {cat.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Tool Cards Below the Line */}
             {loadingCatalog ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 pt-2">
                 {[1, 2, 3].map((n) => (
                   <div
                     key={n}
@@ -214,9 +318,9 @@ function StoreApp() {
                   />
                 ))}
               </div>
-            ) : filteredCategories.length > 0 ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {filteredCategories.map((group) => (
+            ) : filteredTools.length > 0 ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 pt-2">
+                {filteredTools.map((group) => (
                   <GroupCard
                     key={group.id}
                     group={group}
@@ -228,15 +332,15 @@ function StoreApp() {
                 ))}
               </div>
             ) : (
-              <div className="bg-[#111114] border border-white/8 rounded-xl p-12 text-center space-y-2">
+              <div className="bg-[#111114] border border-white/8 rounded-xl p-12 text-center space-y-2 mt-2">
                 <p className="text-base font-medium text-zinc-200">
-                  {searchQuery
+                  {searchQuery || selectedCategoryId !== 'all'
                     ? 'No matching tools found'
                     : 'No tools added yet'}
                 </p>
                 <p className="text-sm text-zinc-400">
-                  {searchQuery
-                    ? 'Try clearing your search query.'
+                  {searchQuery || selectedCategoryId !== 'all'
+                    ? 'Try selecting "All" or clearing your search query.'
                     : 'Tools published from your backend will appear here automatically.'}
                 </p>
               </div>

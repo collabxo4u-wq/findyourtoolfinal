@@ -36,12 +36,26 @@ service cloud.firestore {
           && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
     }
 
+    function isValidCategory(data) {
+      return data.keys().hasAll(['name'])
+        && data.keys().hasOnly([
+          'name', 'slug', 'sortOrder', 'createdAt', 'updatedAt'
+        ])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 60
+        && (!('slug' in data) || (data.slug is string && data.slug.size() <= 80))
+        && (!('sortOrder' in data) || (data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 10000))
+        && (!('createdAt' in data) || data.createdAt is timestamp)
+        && (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
     function isValidGroup(data) {
       return data.keys().hasAll(['name'])
         && data.keys().hasOnly([
-          'name', 'logoUrl', 'slug', 'tagline', 'iconKey', 'accentColor', 'sortOrder', 'createdAt', 'updatedAt'
+          'name', 'categoryId', 'categoryName', 'logoUrl', 'slug', 'tagline', 'iconKey', 'accentColor', 'sortOrder', 'createdAt', 'updatedAt'
         ])
         && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && (!('categoryId' in data) || (data.categoryId is string && data.categoryId.size() <= 128))
+        && (!('categoryName' in data) || (data.categoryName is string && data.categoryName.size() <= 60))
         && (!('logoUrl' in data) || (data.logoUrl is string && data.logoUrl.size() <= 100000))
         && (!('slug' in data) || (data.slug is string && data.slug.size() <= 80))
         && (!('tagline' in data) || (data.tagline is string && data.tagline.size() <= 240))
@@ -76,10 +90,11 @@ service cloud.firestore {
     function isValidStoreSettings(data) {
       return data.keys().hasAll(['whatsappNumber'])
         && data.keys().hasOnly([
-          'storeName', 'whatsappNumber', 'whatsappGreeting', 'updatedAt'
+          'storeName', 'logoUrl', 'whatsappNumber', 'whatsappGreeting', 'updatedAt'
         ])
         && data.whatsappNumber is string && data.whatsappNumber.size() >= 7 && data.whatsappNumber.size() <= 20 && data.whatsappNumber.matches('^[0-9]+$')
         && (!('storeName' in data) || (data.storeName is string && data.storeName.size() >= 1 && data.storeName.size() <= 60))
+        && (!('logoUrl' in data) || (data.logoUrl is string && data.logoUrl.size() <= 100000))
         && (!('whatsappGreeting' in data) || (data.whatsappGreeting is string && data.whatsappGreeting.size() <= 200))
         && (!('updatedAt' in data) || data.updatedAt is timestamp);
     }
@@ -97,6 +112,22 @@ service cloud.firestore {
       allow get: if true;
     }
 
+    // Tool Categories
+    match /categories/{categoryId} {
+      allow get: if isValidId(categoryId);
+      allow list: if true;
+      allow create: if isAdmin()
+        && isValidId(categoryId)
+        && isValidCategory(incoming());
+      allow update: if isAdmin()
+        && isValidId(categoryId)
+        && isValidCategory(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'slug', 'sortOrder', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(categoryId);
+    }
+
     // Tool Groups
     match /groups/{groupId} {
       allow get: if isValidId(groupId);
@@ -108,7 +139,7 @@ service cloud.firestore {
         && isValidId(groupId)
         && isValidGroup(incoming())
         && incoming().diff(existing()).affectedKeys().hasOnly([
-          'name', 'logoUrl', 'slug', 'tagline', 'iconKey', 'accentColor', 'sortOrder', 'updatedAt'
+          'name', 'categoryId', 'categoryName', 'logoUrl', 'slug', 'tagline', 'iconKey', 'accentColor', 'sortOrder', 'updatedAt'
         ]);
       allow delete: if isAdmin() && isValidId(groupId);
     }
@@ -142,7 +173,7 @@ service cloud.firestore {
         && settingId == 'store'
         && isValidStoreSettings(incoming())
         && incoming().diff(existing()).affectedKeys().hasOnly([
-          'storeName', 'whatsappNumber', 'whatsappGreeting', 'updatedAt'
+          'storeName', 'logoUrl', 'whatsappNumber', 'whatsappGreeting', 'updatedAt'
         ]);
       allow delete: if false;
     }
