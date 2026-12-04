@@ -16,7 +16,7 @@ import {
 import { db, handleFirestoreError, OperationType } from './lib/firebase';
 import { BACKEND_WHATSAPP_NUMBER } from './lib/whatsapp';
 import { ErrorBoundary } from './components/ErrorBoundary';
-import { BrandLogoMark, Header } from './components/Header';
+import { Header } from './components/Header';
 import { GroupCard } from './components/GroupCard';
 import { GroupDetailView } from './components/GroupDetailView';
 import { ProductDetailView } from './components/ProductDetailView';
@@ -161,6 +161,22 @@ function StoreApp() {
     };
   }, []);
 
+  // Sync browser tab title & favicon with store settings
+  useEffect(() => {
+    document.title = settings.storeName || 'Find Your Tool';
+    const targetHref =
+      settings.logoUrl && settings.logoUrl.trim() !== ''
+        ? settings.logoUrl.trim()
+        : './favicon.svg';
+    let link = document.querySelector<HTMLLinkElement>("link[rel='icon']");
+    if (!link) {
+      link = document.createElement('link');
+      link.rel = 'icon';
+      document.head.appendChild(link);
+    }
+    link.href = targetHref;
+  }, [settings.logoUrl, settings.storeName]);
+
   // Reset selected category if it was deleted in the backend
   useEffect(() => {
     if (
@@ -245,15 +261,9 @@ function StoreApp() {
           <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-8 pb-16 space-y-6">
             {/* Top Title + Search Row */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div className="inline-flex items-center gap-3">
-                <BrandLogoMark
-                  logoUrl={settings.logoUrl}
-                  storeName={settings.storeName}
-                />
-                <h1 className="font-display text-2xl sm:text-3xl font-bold text-zinc-100 tracking-tight">
-                  {settings.storeName || 'Find Your Tool'}
-                </h1>
-              </div>
+              <h1 className="font-display text-2xl sm:text-3xl font-bold text-zinc-100 tracking-tight">
+                {settings.storeName || 'Find Your Tool'}
+              </h1>
 
               <div className="relative w-full sm:w-72 shrink-0">
                 <Search className="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />

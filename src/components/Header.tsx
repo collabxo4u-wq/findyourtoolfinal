@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { AppView, StoreSettings } from '../types/store';
 import { buildWhatsAppUrl } from '../lib/whatsapp';
 
@@ -6,50 +6,6 @@ interface HeaderProps {
   settings: StoreSettings;
   onNavigate: (view: AppView) => void;
 }
-
-export const BrandLogoMark: React.FC<{
-  logoUrl?: string;
-  storeName?: string;
-}> = ({ logoUrl, storeName }) => {
-  const [imgFailed, setImgFailed] = useState(false);
-
-  if (logoUrl && logoUrl.trim() !== '' && !imgFailed) {
-    return (
-      <span className="w-8 h-8 rounded-lg overflow-hidden bg-zinc-900 border border-white/15 flex items-center justify-center shrink-0">
-        <img
-          src={logoUrl}
-          alt={`${storeName || 'Find Your Tool'} logo`}
-          referrerPolicy="no-referrer"
-          onError={() => setImgFailed(true)}
-          className="w-full h-full object-cover"
-        />
-      </span>
-    );
-  }
-
-  return (
-    <span
-      className="w-8 h-8 rounded-lg bg-blue-600/15 border border-blue-500/35 flex items-center justify-center shrink-0 text-blue-400"
-      aria-hidden="true"
-    >
-      <svg
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        className="w-4 h-4"
-      >
-        <rect x="3" y="3" width="7" height="7" rx="1.5" />
-        <rect x="14" y="3" width="7" height="7" rx="1.5" />
-        <rect x="3" y="14" width="7" height="7" rx="1.5" />
-        <path d="M17.5 14v7" />
-        <path d="M14 17.5h7" />
-      </svg>
-    </span>
-  );
-};
 
 export const Header: React.FC<HeaderProps> = ({ settings, onNavigate }) => {
   const directWhatsappUrl = buildWhatsAppUrl(
@@ -63,13 +19,9 @@ export const Header: React.FC<HeaderProps> = ({ settings, onNavigate }) => {
         <button
           type="button"
           onClick={() => onNavigate({ type: 'home' })}
-          className="inline-flex items-center gap-2.5 font-display text-lg font-bold tracking-tight text-zinc-100 hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          className="font-display text-lg font-bold tracking-tight text-zinc-100 hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
         >
-          <BrandLogoMark
-            logoUrl={settings.logoUrl}
-            storeName={settings.storeName}
-          />
-          <span>{settings.storeName || 'Find Your Tool'}</span>
+          {settings.storeName || 'Find Your Tool'}
         </button>
 
         <a
