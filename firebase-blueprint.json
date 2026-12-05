@@ -9,7 +9,7 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 60,
-          "description": "Display name of the category (e.g., AI Tools, Design)"
+          "description": "Display name of the category"
         },
         "slug": {
           "type": "string",
@@ -22,13 +22,11 @@
         },
         "createdAt": {
           "type": "string",
-          "format": "date-time",
-          "description": "Creation timestamp"
+          "format": "date-time"
         },
         "updatedAt": {
           "type": "string",
-          "format": "date-time",
-          "description": "Update timestamp"
+          "format": "date-time"
         }
       },
       "required": ["name"]
@@ -46,52 +44,70 @@
         },
         "categoryId": {
           "type": "string",
-          "maxLength": 128,
-          "description": "Optional parent category document ID"
+          "maxLength": 128
         },
         "categoryName": {
           "type": "string",
-          "maxLength": 60,
-          "description": "Optional category display name"
+          "maxLength": 60
         },
         "logoUrl": {
           "type": "string",
-          "maxLength": 100000,
-          "description": "Logo image URL or compressed data URL"
+          "maxLength": 100000
         },
         "slug": {
           "type": "string",
-          "maxLength": 80,
-          "description": "Optional URL slug"
+          "maxLength": 80
         },
         "tagline": {
           "type": "string",
-          "maxLength": 240,
-          "description": "Optional short subtitle"
+          "maxLength": 240
         },
         "iconKey": {
           "type": "string",
-          "maxLength": 40,
-          "description": "Optional fallback icon key"
+          "maxLength": 40
         },
         "accentColor": {
           "type": "string",
-          "maxLength": 20,
-          "description": "Optional hex color"
+          "maxLength": 20
         },
         "sortOrder": {
-          "type": "number",
-          "description": "Optional display sort order"
+          "type": "number"
+        },
+        "isHidden": {
+          "type": "boolean"
+        },
+        "hidden": {
+          "type": "boolean"
+        },
+        "isVisible": {
+          "type": "boolean"
+        },
+        "visible": {
+          "type": "boolean"
+        },
+        "isActive": {
+          "type": "boolean"
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "isPublished": {
+          "type": "boolean"
+        },
+        "published": {
+          "type": "boolean"
+        },
+        "status": {
+          "type": "string",
+          "maxLength": 30
         },
         "createdAt": {
           "type": "string",
-          "format": "date-time",
-          "description": "Optional creation timestamp"
+          "format": "date-time"
         },
         "updatedAt": {
           "type": "string",
-          "format": "date-time",
-          "description": "Optional update timestamp"
+          "format": "date-time"
         }
       },
       "required": ["name"]
@@ -105,52 +121,70 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_-]+$",
-          "description": "Parent group document ID"
+          "pattern": "^[a-zA-Z0-9_-]+$"
         },
         "title": {
           "type": "string",
           "minLength": 1,
-          "maxLength": 160,
-          "description": "Product title"
+          "maxLength": 160
         },
         "description": {
           "type": "string",
           "minLength": 1,
-          "maxLength": 4000,
-          "description": "Product description"
+          "maxLength": 4000
         },
         "pricePkr": {
-          "type": "number",
-          "description": "Product price in PKR"
+          "type": "number"
         },
         "planLabel": {
           "type": "string",
-          "maxLength": 80,
-          "description": "Optional plan label"
+          "maxLength": 80
         },
         "highlights": {
-          "type": "array",
-          "description": "Optional bullet highlights"
+          "type": "array"
         },
         "deliveryNote": {
           "type": "string",
-          "maxLength": 160,
-          "description": "Optional delivery note"
+          "maxLength": 160
         },
         "sortOrder": {
-          "type": "number",
-          "description": "Optional display sort order"
+          "type": "number"
+        },
+        "isHidden": {
+          "type": "boolean"
+        },
+        "hidden": {
+          "type": "boolean"
+        },
+        "isVisible": {
+          "type": "boolean"
+        },
+        "visible": {
+          "type": "boolean"
+        },
+        "isActive": {
+          "type": "boolean"
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "isPublished": {
+          "type": "boolean"
+        },
+        "published": {
+          "type": "boolean"
+        },
+        "status": {
+          "type": "string",
+          "maxLength": 30
         },
         "createdAt": {
           "type": "string",
-          "format": "date-time",
-          "description": "Optional creation timestamp"
+          "format": "date-time"
         },
         "updatedAt": {
           "type": "string",
-          "format": "date-time",
-          "description": "Optional update timestamp"
+          "format": "date-time"
         }
       },
       "required": ["groupId", "title", "description", "pricePkr"]
@@ -163,30 +197,25 @@
         "storeName": {
           "type": "string",
           "minLength": 1,
-          "maxLength": 60,
-          "description": "Store name"
+          "maxLength": 60
         },
         "logoUrl": {
           "type": "string",
-          "maxLength": 100000,
-          "description": "Optional custom brand logo URL or compressed data URL"
+          "maxLength": 100000
         },
         "whatsappNumber": {
           "type": "string",
           "minLength": 7,
           "maxLength": 20,
-          "pattern": "^[0-9]+$",
-          "description": "WhatsApp number in digits"
+          "pattern": "^[0-9]+$"
         },
         "whatsappGreeting": {
           "type": "string",
-          "maxLength": 200,
-          "description": "Optional WhatsApp greeting"
+          "maxLength": 200
         },
         "updatedAt": {
           "type": "string",
-          "format": "date-time",
-          "description": "Update timestamp"
+          "format": "date-time"
         }
       },
       "required": ["whatsappNumber"]

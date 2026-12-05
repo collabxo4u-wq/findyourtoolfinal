@@ -36,6 +36,18 @@ service cloud.firestore {
           && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
     }
 
+    function hasValidVisibilityFields(data) {
+      return (!('isHidden' in data) || data.isHidden is bool)
+        && (!('hidden' in data) || data.hidden is bool)
+        && (!('isVisible' in data) || data.isVisible is bool)
+        && (!('visible' in data) || data.visible is bool)
+        && (!('isActive' in data) || data.isActive is bool)
+        && (!('active' in data) || data.active is bool)
+        && (!('isPublished' in data) || data.isPublished is bool)
+        && (!('published' in data) || data.published is bool)
+        && (!('status' in data) || (data.status is string && data.status.size() <= 30));
+    }
+
     function isValidCategory(data) {
       return data.keys().hasAll(['name'])
         && data.keys().hasOnly([
@@ -51,7 +63,9 @@ service cloud.firestore {
     function isValidGroup(data) {
       return data.keys().hasAll(['name'])
         && data.keys().hasOnly([
-          'name', 'categoryId', 'categoryName', 'logoUrl', 'slug', 'tagline', 'iconKey', 'accentColor', 'sortOrder', 'createdAt', 'updatedAt'
+          'name', 'categoryId', 'categoryName', 'logoUrl', 'slug', 'tagline', 'iconKey', 'accentColor', 'sortOrder',
+          'isHidden', 'hidden', 'isVisible', 'visible', 'isActive', 'active', 'isPublished', 'published', 'status',
+          'createdAt', 'updatedAt'
         ])
         && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
         && (!('categoryId' in data) || (data.categoryId is string && data.categoryId.size() <= 128))
@@ -62,6 +76,7 @@ service cloud.firestore {
         && (!('iconKey' in data) || (data.iconKey is string && data.iconKey.size() <= 40))
         && (!('accentColor' in data) || (data.accentColor is string && data.accentColor.size() <= 20))
         && (!('sortOrder' in data) || (data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 10000))
+        && hasValidVisibilityFields(data)
         && (!('createdAt' in data) || data.createdAt is timestamp)
         && (!('updatedAt' in data) || data.updatedAt is timestamp);
     }
@@ -69,7 +84,9 @@ service cloud.firestore {
     function isValidProduct(data) {
       return data.keys().hasAll(['groupId', 'title', 'description', 'pricePkr'])
         && data.keys().hasOnly([
-          'groupId', 'title', 'description', 'pricePkr', 'planLabel', 'highlights', 'deliveryNote', 'sortOrder', 'createdAt', 'updatedAt'
+          'groupId', 'title', 'description', 'pricePkr', 'planLabel', 'highlights', 'deliveryNote', 'sortOrder',
+          'isHidden', 'hidden', 'isVisible', 'visible', 'isActive', 'active', 'isPublished', 'published', 'status',
+          'createdAt', 'updatedAt'
         ])
         && isValidId(data.groupId)
         && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
@@ -83,6 +100,7 @@ service cloud.firestore {
         ))
         && (!('deliveryNote' in data) || (data.deliveryNote is string && data.deliveryNote.size() <= 160))
         && (!('sortOrder' in data) || (data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 10000))
+        && hasValidVisibilityFields(data)
         && (!('createdAt' in data) || data.createdAt is timestamp)
         && (!('updatedAt' in data) || data.updatedAt is timestamp);
     }
@@ -139,7 +157,9 @@ service cloud.firestore {
         && isValidId(groupId)
         && isValidGroup(incoming())
         && incoming().diff(existing()).affectedKeys().hasOnly([
-          'name', 'categoryId', 'categoryName', 'logoUrl', 'slug', 'tagline', 'iconKey', 'accentColor', 'sortOrder', 'updatedAt'
+          'name', 'categoryId', 'categoryName', 'logoUrl', 'slug', 'tagline', 'iconKey', 'accentColor', 'sortOrder',
+          'isHidden', 'hidden', 'isVisible', 'visible', 'isActive', 'active', 'isPublished', 'published', 'status',
+          'updatedAt'
         ]);
       allow delete: if isAdmin() && isValidId(groupId);
     }
@@ -157,7 +177,9 @@ service cloud.firestore {
         && isValidProduct(incoming())
         && exists(/databases/$(database)/documents/groups/$(incoming().groupId))
         && incoming().diff(existing()).affectedKeys().hasOnly([
-          'groupId', 'title', 'description', 'pricePkr', 'planLabel', 'highlights', 'deliveryNote', 'sortOrder', 'updatedAt'
+          'groupId', 'title', 'description', 'pricePkr', 'planLabel', 'highlights', 'deliveryNote', 'sortOrder',
+          'isHidden', 'hidden', 'isVisible', 'visible', 'isActive', 'active', 'isPublished', 'published', 'status',
+          'updatedAt'
         ]);
       allow delete: if isAdmin() && isValidId(productId);
     }

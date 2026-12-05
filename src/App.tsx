@@ -55,12 +55,31 @@ function StoreApp() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const isRecordHidden = (data: Record<string, unknown>): boolean => {
+    if (data.isHidden === true || data.hidden === true) return true;
+    if (data.isVisible === false || data.visible === false) return true;
+    if (data.isActive === false || data.active === false) return true;
+    if (data.isPublished === false || data.published === false) return true;
+    if (typeof data.status === 'string') {
+      const s = data.status.trim().toLowerCase();
+      if (
+        ['hidden', 'draft', 'inactive', 'disabled', 'archived', 'hide'].includes(
+          s
+        )
+      ) {
+        return true;
+      }
+    }
+    return false;
+  };
+
   // Real-time Firestore listeners
   useEffect(() => {
     const unsubGroups = onSnapshot(
       collection(db, 'groups'),
       (snapshot) => {
         const list: ToolGroup[] = snapshot.docs
+          .filter((d) => !isRecordHidden(d.data()))
           .map((d) => {
             const data = d.data();
             return {
@@ -85,6 +104,7 @@ function StoreApp() {
       collection(db, 'products'),
       (snapshot) => {
         const list: ToolProduct[] = snapshot.docs
+          .filter((d) => !isRecordHidden(d.data()))
           .map((d) => {
             const data = d.data();
             return {
